@@ -64,53 +64,54 @@ const PAGINAS = {
   },
 
   camaras() {
+    // YouTube rechaza los videos insertados si la página se abre como archivo suelto.
+    const sinServidor = location.protocol === 'file:';
     const caja = $('camaras');
-    caja.innerHTML = estado.camaras.map((c, i) => `<article><canvas width="${ANCHO}" height="${ALTO}" role="img"></canvas>
-      <div class="pie"><h2></h2><div><button data-accion="pausar"></button><button data-accion="ampliar">Ampliar</button><button data-accion="captura">Captura</button></div></div></article>`).join('');
+    caja.innerHTML = VIDEOS.map(v => `<article><div class="barra"><span class="nombre"></span><time></time></div><div class="video"></div>
+      <div class="pie"><button data-accion="pausar"></button><button data-accion="ampliar">Ampliar</button></div>
+      <p class="credito">Video de <a href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener">${esc(v.autor)}</a>, licencia <a href="https://creativecommons.org/licenses/by/3.0/deed.es" target="_blank" rel="noopener">CC BY</a></p></article>`).join('');
     const tarjetas = [...caja.children];
-    const lienzos = tarjetas.map(t => t.querySelector('canvas'));
-    const antes = [false, false, false, false];
+    $('sinServidor').hidden = !sinServidor;
+
     const pintar = () => {
       tarjetas.forEach((t, i) => {
-        const c = estado.camaras[i];
-        t.querySelector('h2').textContent = c.nombre;
-        lienzos[i].setAttribute('aria-label', `Cámara simulada: ${c.nombre}`);
+        const c = estado.camaras[i], { id } = VIDEOS[i], video = t.querySelector('.video');
+        t.querySelector('.nombre').textContent = c.nombre;
         t.querySelector('[data-accion=pausar]').textContent = c.activa ? 'Pausar' : 'Reanudar';
-        t.querySelector('[data-accion=captura]').disabled = !c.activa;
+        t.querySelector('[data-accion=ampliar]').disabled = !c.activa;
+        // Solo se vuelve a crear el video si cambió, para no reiniciar los demás.
+        if (video.dataset.activa === String(c.activa)) return;
+        video.dataset.activa = c.activa;
+        if (!c.activa) video.innerHTML = '<p>Cámara en pausa</p>';
+        else if (sinServidor) video.innerHTML = `<img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="Imagen del video">`;
+        else video.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=0&playsinline=1&rel=0" title="Grabación: ${esc(c.nombre)}" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
       });
       $('pausarTodas').textContent = estado.camaras.some(c => c.activa) ? 'Pausar todas' : 'Reanudar todas';
     };
     caja.onclick = e => {
       const accion = e.target.dataset.accion;
       if (!accion) return;
-      const i = tarjetas.indexOf(e.target.closest('article')), c = estado.camaras[i];
-      if (accion === 'pausar') { c.activa = !c.activa; guardar(); pintar(); cuadro(); }
-      if (accion === 'ampliar') lienzos[i].requestFullscreen?.().catch(() => avisar('Este navegador no permite ampliar'));
-      if (accion === 'captura') { descargar(lienzos[i].toDataURL('image/png'), `lockbyte-camara-${i + 1}.png`); avisar(`Captura guardada: ${c.nombre}`); }
+      const t = e.target.closest('article'), c = estado.camaras[tarjetas.indexOf(t)];
+      if (accion === 'pausar') { c.activa = !c.activa; guardar(); pintar(); }
+      if (accion === 'ampliar') t.querySelector('.video').requestFullscreen?.().catch(() => avisar('Este navegador no permite ampliar'));
     };
     $('pausarTodas').onclick = () => {
       const activa = !estado.camaras.some(c => c.activa);
       estado.camaras.forEach(c => { c.activa = activa; });
-      guardar(); pintar(); cuadro();
+      guardar(); pintar();
     };
-    const inicio = Date.now() - 4000;
-    function cuadro() {
-      const ahora = new Date();
-      let nuevos = false;
-      lienzos.forEach((l, i) => {
-        const c = estado.camaras[i];
-        const hay = dibujarCamara(l, i, (ahora - inicio) / 1000, c.nombre, c.activa, ahora);
-        // Solo cuenta cuando algo entra en cuadro, no mientras sigue ahí.
-        if (hay && !antes[i] && estado.armado && Math.random() < SENSIBILIDAD[estado.sensibilidad]) {
-          agregarEvento(estado, { tipo: 'movimiento', lugar: c.nombre, detalle: 'Movimiento en vivo' }, ahora.getTime());
-          nuevos = true;
-        }
-        antes[i] = hay;
-      });
-      if (nuevos) guardar();
-    }
-    cuadro();
-    setInterval(() => { if (!document.hidden) cuadro(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 2000 : 66);
+    const hora = () => tarjetas.forEach(t => { t.querySelector('time').textContent = new Date().toLocaleString('es-GT', { hour12: false }); });
+    hora();
+    setInterval(hora, 1000);
+    // La detección es simulada: el navegador no puede analizar un video de YouTube.
+    setInterval(() => {
+      const activas = estado.camaras.filter(c => c.activa);
+      if (document.hidden || !estado.armado || !activas.length || Math.random() > SENSIBILIDAD[estado.sensibilidad]) return;
+      const c = activas[Math.floor(Math.random() * activas.length)];
+      agregarEvento(estado, { tipo: 'movimiento', lugar: c.nombre, detalle: 'Movimiento detectado' }, Date.now());
+      guardar();
+      avisar(`Movimiento detectado: ${c.nombre}`);
+    }, 15000);
     return pintar;
   },
 

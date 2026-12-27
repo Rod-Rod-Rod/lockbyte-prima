@@ -2,6 +2,13 @@
 const MAXIMO_EVENTOS = 800;
 const PUERTAS = ['Puerta principal', 'Portón', 'Bodega', 'Puerta trasera'];
 const CAMARAS = ['Entrada principal', 'Estacionamiento', 'Techo', 'Calle'];
+// Grabaciones de YouTube con licencia Creative Commons (CC BY), en el mismo orden que CAMARAS
+const VIDEOS = [
+  { id: 'mDvnlkXQlDM', autor: 'Dollar Stock Video' },
+  { id: 'X_ZjuvtAFgg', autor: 'Footage Factory' },
+  { id: 'dX3v-U-iNrk', autor: 'Bieup Hieut' },
+  { id: 'MNn9qKG2UFI', autor: 'Karol Majek' },
+];
 const TIPOS = { movimiento: 'Movimiento', acceso: 'Acceso', alerta: 'Alerta', sistema: 'Sistema' };
 const SENSIBILIDAD = { baja: 0.25, media: 0.6, alta: 1 };
 
