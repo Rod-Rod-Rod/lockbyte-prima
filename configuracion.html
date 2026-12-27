@@ -24,26 +24,26 @@
 <div class="config">
 <nav class="indice" id="indice" aria-label="Partes de la configuración"></nav>
 <form id="ajustes">
-  <section id="vigilancia" class="ajuste"><h2>Vigilancia</h2>
+  <section data-parte="vigilancia" class="ajuste" hidden><h2>Vigilancia</h2>
     <div class="fila"><div><strong>Modo actual</strong><p id="explicaModo"></p></div><div class="modos" id="modos" role="group" aria-label="Modo de vigilancia"></div></div>
     <table class="reglas"><caption>Qué avisa en cada modo</caption>
       <thead><tr><th scope="col">Modo</th><th scope="col">Puerta abierta</th><th scope="col">Movimiento</th></tr></thead><tbody id="reglas"></tbody></table>
   </section>
-  <section id="camaras" class="ajuste"><h2>Cámaras</h2><ul class="equiposCamara" id="listaCamaras"></ul></section>
-  <section id="puertas" class="ajuste"><h2>Puertas</h2>
+  <section data-parte="camaras" class="ajuste" hidden><h2>Cámaras</h2><ul class="equiposCamara" id="listaCamaras"></ul></section>
+  <section data-parte="puertas" class="ajuste" hidden><h2>Puertas</h2>
     <label class="fila"><span><strong>Avisar si una puerta queda abierta</strong><span>Se revisa mientras tengas abierto el inicio, las cámaras o los accesos.</span></span>
       <select name="puertaAbierta"><option value="0">Nunca</option><option value="1">Después de 1 minuto</option><option value="5">Después de 5 minutos</option><option value="15">Después de 15 minutos</option></select></label>
     <div class="fila"><div><strong>Estado de las puertas</strong><p id="estadoPuertas"></p></div><a href="accesos.html">Abrir o cerrar puertas</a></div>
   </section>
-  <section id="avisos" class="ajuste"><h2>Avisos</h2>
+  <section data-parte="avisos" class="ajuste" hidden><h2>Avisos</h2>
     <label class="fila"><span><strong>Sonido</strong><span>Suena un tono corto con cada movimiento o alerta nueva.</span></span><input type="checkbox" role="switch" name="sonido"></label>
     <div class="fila"><div><strong>Prueba</strong><p>Escucha cómo suena antes de encenderlo.</p></div><button type="button" id="probar">Probar sonido</button></div>
   </section>
-  <section id="sistema" class="ajuste"><h2>Sistema</h2>
+  <section data-parte="sistema" class="ajuste" hidden><h2>Sistema</h2>
     <div class="fila"><div><strong>Registro de eventos</strong><p id="registro"></p></div><a href="eventos.html">Ver eventos</a></div>
     <div class="fila"><div><strong>Restaurar la demostración</strong><p>Todo se guarda solo en este navegador. Restaurar borra tus cambios y vuelve a crear 500 eventos.</p></div><button type="button" id="restaurar" class="peligro">Restaurar</button></div>
   </section>
-  <section id="creditosVideos" class="ajuste"><h2>Créditos de los videos</h2><p>Grabaciones de Wikimedia Commons.</p><ul id="creditos"></ul></section>
+  <section data-parte="creditosVideos" class="ajuste" hidden><h2>Créditos de los videos</h2><p>Grabaciones de Wikimedia Commons.</p><ul id="creditos"></ul></section>
 </form>
 </div>
 </main>

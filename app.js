@@ -326,10 +326,18 @@ const PAGINAS = {
     const interruptor = (datos, nombre) => `<input type="checkbox" role="switch" ${datos} aria-label="${nombre}">`;
     $('indice').innerHTML = [['vigilancia', 'sistema', 'Vigilancia'], ['camaras', 'camara', 'Cámaras'], ['puertas', 'acceso', 'Puertas'], ['avisos', 'aviso', 'Avisos'], ['sistema', 'ajuste', 'Sistema'], ['creditosVideos', 'credito', 'Créditos']]
       .map(([id, dibujo, nombre]) => `<a href="#${id}">${icono(dibujo)}${nombre}</a>`).join('');
+    // El menú muestra una sola parte; va en la dirección para que funcione "atrás"
+    const partes = [...f.querySelectorAll('[data-parte]')];
+    const elegirParte = () => {
+      const elegida = partes.find(p => `#${p.dataset.parte}` === location.hash) ?? partes[0];
+      partes.forEach(p => { p.hidden = p !== elegida; });
+      $('indice').querySelectorAll('a').forEach(a => a.setAttribute('aria-current', a.hash === `#${elegida.dataset.parte}`));
+    };
+    addEventListener('hashchange', elegirParte);
+    elegirParte();
     $('reglas').innerHTML = ['casa', 'fuera'].map(m => `<tr><th scope="row">${MODOS[m]}</th>${[['puertas', 'puerta abierta'], ['movimiento', 'movimiento']].map(([que, nombre]) => `<td>${interruptor(`data-modo="${m}" data-que="${que}"`, `${MODOS[m]}: avisar por ${nombre}`)}</td>`).join('')}</tr>`).join('')
       + `<tr><th scope="row">${MODOS.apagado}</th><td colspan="2">No avisa nada</td></tr>`;
     $('listaCamaras').innerHTML = VIDEOS.map((v, i) => `<li data-camara="${i}">
-      <img src="camara-${i + 1}.jpg" alt="" width="320" height="180">
       <label class="nombreCamara">Nombre de la cámara ${i + 1}<input data-campo="nombre" maxlength="30" autocomplete="off"></label>
       <label>Sensibilidad<select data-campo="sensibilidad"><option value="baja">Baja</option><option value="media">Media</option><option value="alta">Alta</option></select></label>
       <label class="llave">Detectar movimiento<input type="checkbox" role="switch" data-campo="detecta"></label>
