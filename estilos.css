@@ -24,6 +24,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .principal { background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 600; }
 .principal:hover:not(:disabled) { background: #1d4ed8; }
 .peligro { border-color: var(--rojo); color: var(--rojo); }
+.peligro:hover:not(:disabled) { color: #fecaca; }
 :focus-visible { outline: 3px solid var(--claro); outline-offset: 2px; }
 .estado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 24px; border-radius: 10px; background: #14392c; border: 1px solid #2f8f62; }
 .estado.desarmado { background: #43310f; border-color: #a97c1c; }
