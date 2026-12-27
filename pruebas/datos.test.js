@@ -53,3 +53,17 @@ test('dice hace cuánto pasó algo', () => {
   const hace = min => d.haceCuanto(AHORA - min * 60000, AHORA);
   assert.deepEqual([0, 1, 59, 60, 180, 1440, 5000].map(hace), ['hace un momento', 'hace 1 minuto', 'hace 59 minutos', 'hace 1 hora', 'hace 3 horas', 'hace 1 día', 'hace 3 días']);
 });
+test('los modos deciden si una puerta abierta es alerta', () => {
+  const e = d.estadoInicial(AHORA);
+  d.cambiarModo(e, 'fuera', AHORA);
+  assert.equal(e.eventos.length, 500);
+  d.cambiarModo(e, 'apagado', AHORA); d.cambiarPuerta(e, 0, false, AHORA);
+  assert.equal(e.eventos[0].tipo, 'acceso');
+  d.cambiarModo(e, 'casa', AHORA); d.cambiarPuerta(e, 1, false, AHORA);
+  assert.equal(e.eventos[0].tipo, 'alerta');
+});
+test('la sirena queda registrada como alerta', () => {
+  const e = d.estadoInicial(AHORA);
+  d.cambiarSirena(e, true, AHORA);
+  assert.equal(e.sirena, true); assert.equal(e.eventos[0].tipo, 'alerta');
+});

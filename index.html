@@ -19,23 +19,24 @@
     <a href="configuracion.html">Configuración</a>
   </nav>
 </header>
-<section class="estado" id="estadoSistema"><div class="ancho">
-  <span id="candado"></span>
-  <div><h1 id="tituloEstado"></h1><p id="detalleEstado"></p></div>
-  <button id="armar"></button>
-</div></section>
 <main>
+<div class="titulo">
+  <div><h1 id="tituloEstado"></h1><p class="detalle" id="detalleEstado"></p></div>
+  <div class="modos" id="modos" role="group" aria-label="Modo de vigilancia"></div>
+</div>
 <div class="vigilancia">
   <section aria-label="Cámara elegida">
     <div class="barra"><span><strong class="nombre" id="camaraNombre"></strong> · Grabación</span><time id="hora"></time></div>
-    <div class="video"><video id="camaraVideo" muted loop playsinline disablepictureinpicture></video><p id="camaraAviso" role="status"></p></div>
+    <div class="video"><video id="camaraVideo" muted loop playsinline disablepictureinpicture crossorigin="anonymous"></video><p id="camaraAviso" role="status"></p></div>
+    <div class="linea24" id="linea24"></div>
     <div class="selector" id="selector" role="group" aria-label="Elegir cámara"></div>
-    <a href="camaras.html">Ver las cuatro cámaras juntas</a>
+    <div class="pie"><button id="captura">Captura</button><button id="ampliar">Ampliar</button><a href="camaras.html">Ver las cuatro cámaras juntas</a></div>
   </section>
   <section>
     <h2>Plano del lugar</h2>
     <div id="plano"></div>
     <ul class="puertasInicio" id="puertasInicio"></ul>
+    <div class="pie"><button id="cerrarTodas">Cerrar todas</button><button id="sirena"></button></div>
   </section>
 </div>
 <div class="columnas">

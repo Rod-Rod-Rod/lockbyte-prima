@@ -28,17 +28,21 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 :focus-visible { outline: 3px solid var(--claro); outline-offset: 2px; }
 .icono { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-.estado { margin: 0; background: #17377d; transition: background .25s; }
-.estado.desarmado { background: #5c3d08; }
-.ancho { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 20px; width: 100%; max-width: 1240px; margin: 0 auto; padding: 26px 24px; }
-.ancho > div { flex: 1 1 300px; }
-.estado h1 { font-size: 34px; } .estado p { margin: 4px 0 0; color: #e6edfb; }
-#candado .icono { display: block; width: 52px; height: 52px; stroke-width: 1.5; }
-.estado button { background: #fff; border-color: #fff; color: #0f172a; font-weight: 600; }
-.estado button:hover:not(:disabled) { background: #dbe6fb; }
+.titulo > div:first-child { flex: 1 1 380px; }
+.detalle { margin: 4px 0 0; color: var(--suave); }
+.pendiente { color: var(--amarillo); }
+.modos { display: flex; padding: 4px; border-radius: 8px; background: var(--panel); }
+.modos button { border-color: transparent; background: none; }
+.modos [aria-pressed=true] { background: #1d4ed8; color: #fff; font-weight: 600; }
+.encendida, .encendida:hover:not(:disabled) { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+.linea24 { margin-top: 12px; color: var(--suave); font-size: 15px; } .linea24 p { margin: 0; }
+.linea24 div { position: relative; height: 26px; margin: 6px 0 4px; border-radius: 4px; background: var(--panel); overflow: hidden; }
+.linea24 i { position: absolute; top: 0; bottom: 0; width: 5px; margin-left: -5px; background: var(--amarillo); }
+.linea24 .extremos { display: flex; justify-content: space-between; font-size: 14px; }
 
 .vigilancia { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 32px; margin-bottom: 20px; }
-.selector { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0 14px; }
+.selector { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0 0; }
+.pie a { margin-left: auto; }
 .selector button { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; line-height: 1.25; text-align: left; }
 .selector span { min-width: 0; overflow-wrap: anywhere; }
 .selector b, #plano button { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: #0f172a; border: 2px solid var(--claro); color: #fff; font-size: 14px; font-weight: 700; }
@@ -92,7 +96,7 @@ time { color: var(--suave); font-variant-numeric: tabular-nums; white-space: now
 .video p { position: relative; margin: 0; padding: 16px; text-align: center; }
 .pausada video { opacity: .45; }
 .video:fullscreen { aspect-ratio: auto; border-radius: 0; }
-.pie { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; }
+.pie { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; }
 .filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
 .filtros label, .campo { display: grid; gap: 5px; color: var(--suave); }
 .campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
@@ -118,9 +122,9 @@ footer p { margin: 2px 0; }
 #mensaje.visible { visibility: visible; opacity: 1; }
 @media (max-width: 960px) { .vigilancia { grid-template-columns: minmax(0, 1fr); gap: 12px; } #plano { max-width: 560px; } }
 @media (max-width: 600px) {
-  .ancho { padding: 20px 16px; } .ancho > div { flex-basis: 220px; } .estado h1 { font-size: 28px; } .estado button { width: 100%; }
+  h1 { font-size: 26px; } .titulo > div:first-child { flex-basis: 220px; } .modos { width: 100%; } .modos button { flex: 1; padding: 8px 6px; } .pie a { margin-left: 0; }
   .selector { grid-template-columns: 1fr 1fr; } .selector button { gap: 7px; padding: 6px 8px; font-size: 15px; }
   header { padding: 14px 16px; } main { padding: 22px 16px; }
   nav a { padding: 10px; } .lista li { grid-template-columns: 1fr auto; } .lista li > span:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
 }
-@media (prefers-reduced-motion: reduce) { #mensaje, .estado { transition: none; } .armando, #plano .detectado { animation: none; } #plano .detectado { border-color: var(--amarillo); } }
+@media (prefers-reduced-motion: reduce) { #mensaje { transition: none; } .armando, #plano .detectado { animation: none; } #plano .detectado { border-color: var(--amarillo); } }

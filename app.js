@@ -7,7 +7,10 @@ const numero = n => n.toLocaleString('es-GT');
 function leerEstado() {
   try {
     const e = JSON.parse(localStorage.getItem(CLAVE));
-    if (e?.eventos && e.camaras?.length === 4 && e.puertas?.length === 4) return e;
+    if (e?.eventos && e.camaras?.length === 4 && e.puertas?.length === 4) {
+      e.modo ??= e.armado ? 'fuera' : 'apagado'; // datos guardados antes de que hubiera modos
+      return e;
+    }
   } catch { /* dato dañado: se crea la demostración de nuevo */ }
   return estadoInicial(Date.now());
 }
@@ -42,11 +45,29 @@ const icono = nombre => `<svg class="icono" viewBox="0 0 24 24" aria-hidden="tru
 const etiqueta = tipo => `<span class="tipo ${tipo}">${icono(tipo)}${TIPOS[tipo]}</span>`;
 const detenerErrorDePlay = () => { /* se pausó antes de cargar, o el error ya se muestra */ };
 
+function ampliar(caja) {
+  if (!caja.requestFullscreen) return avisar('Este navegador no permite ampliar');
+  caja.requestFullscreen().catch(() => avisar('Este navegador no permite ampliar'));
+}
+function capturar(v, i) {
+  if (v.readyState < 2) return avisar('El video todavía está cargando');
+  const lienzo = document.createElement('canvas'), alto = 40;
+  lienzo.width = v.videoWidth; lienzo.height = v.videoHeight + alto;
+  const x = lienzo.getContext('2d');
+  x.fillStyle = '#0f172a'; x.fillRect(0, 0, lienzo.width, lienzo.height);
+  x.drawImage(v, 0, alto);
+  x.fillStyle = '#e2e8f0'; x.font = '600 18px "Segoe UI", sans-serif';
+  x.fillText(estado.camaras[i].nombre, 12, 26, lienzo.width / 2);
+  x.textAlign = 'right'; x.fillText(new Date().toLocaleString('es-GT', { hour12: false }), lienzo.width - 12, 26);
+  descargar(lienzo.toDataURL('image/png'), `lockbyte-camara-${i + 1}.png`);
+  avisar(`Captura guardada: ${estado.camaras[i].nombre}`);
+}
+
 // La detección es simulada: cada 15 segundos se elige una cámara activa al azar.
 function vigilar(alDetectar) {
   setInterval(() => {
     const activas = estado.camaras.filter(c => c.activa);
-    if (document.hidden || !estado.armado || !activas.length || Math.random() > SENSIBILIDAD[estado.sensibilidad]) return;
+    if (document.hidden || estado.modo !== 'fuera' || !activas.length || Math.random() > SENSIBILIDAD[estado.sensibilidad]) return;
     const c = activas[Math.floor(Math.random() * activas.length)];
     agregarEvento(estado, { tipo: 'movimiento', lugar: c.nombre, detalle: 'Movimiento detectado' }, Date.now());
     guardar();
@@ -108,12 +129,21 @@ const PAGINAS = {
       const abiertas = estado.puertas.filter(p => !p.cerrada).map(p => p.nombre);
       const dia = filtrarEventos(estado.eventos, { dias: 1 }, ahora);
       const alertas = dia.filter(e => e.tipo === 'alerta').length, ultima = estado.eventos.find(e => e.tipo === 'alerta');
-      $('estadoSistema').classList.toggle('desarmado', !estado.armado);
       $('plano').classList.toggle('desarmado', !estado.armado);
-      $('candado').innerHTML = icono(estado.armado ? 'cerrado' : 'abierto');
-      $('tituloEstado').textContent = estado.armado ? 'Sistema armado' : 'Sistema desarmado';
-      $('detalleEstado').textContent = `${abiertas.length ? `Abierto: ${abiertas.join(', ')}.` : 'Todas las puertas están cerradas.'}${ultima ? ` Última alerta ${haceCuanto(ultima.fecha, ahora)}: ${ultima.lugar}.` : ''}`;
-      $('armar').textContent = estado.armado ? 'Desarmar sistema' : 'Armar sistema';
+      $('tituloEstado').textContent = estado.sirena ? 'Sirena activada' : abiertas.length ? `${abiertas.length === 1 ? 'Puerta abierta' : 'Puertas abiertas'}: ${abiertas.join(', ')}` : 'Todo cerrado';
+      $('tituloEstado').className = estado.sirena ? 'alerta' : abiertas.length ? 'pendiente' : '';
+      $('detalleEstado').textContent = `${MODOS[estado.modo].explica}${ultima ? ` Última alerta ${haceCuanto(ultima.fecha, ahora)}: ${ultima.lugar}.` : ''}`;
+      $('modos').innerHTML = Object.entries(MODOS).map(([m, x]) => `<button data-modo="${m}" aria-pressed="${m === estado.modo}">${x.nombre}</button>`).join('');
+      $('cerrarTodas').disabled = !abiertas.length;
+      $('sirena').textContent = estado.sirena ? 'Apagar sirena' : 'Activar sirena';
+      $('sirena').className = estado.sirena ? 'encendida' : 'peligro';
+
+      // Los eventos viejos guardan el nombre original de la cámara
+      const nombres = [estado.camaras[elegida].nombre, CAMARAS[elegida]];
+      const marcas = dia.filter(e => e.tipo === 'movimiento' && nombres.includes(e.lugar));
+      $('linea24').innerHTML = `<p>${marcas.length === 1 ? '1 movimiento' : `${marcas.length} movimientos`} en 24 horas${marcas.length ? `, el último ${haceCuanto(marcas[0].fecha, ahora)}` : ''}</p>
+        <div aria-hidden="true">${marcas.map(e => `<i style="left:${100 - (ahora - e.fecha) / 864000}%" title="${esc(e.detalle)}, ${fechaCorta(e.fecha)}"></i>`).join('')}</div>
+        <p class="extremos" aria-hidden="true"><span>Hace 24 horas</span><span>Hace 12 horas</span><span>Ahora</span></p>`;
 
       $('selector').innerHTML = estado.camaras.map((c, i) => `<button data-camara="${i}" aria-pressed="${i === elegida}"><b>${i + 1}</b><span>${esc(c.nombre)}${c.activa ? '' : ' (en pausa)'}</span></button>`).join('');
       $('plano').innerHTML = dibujarPlano(elegida);
@@ -129,12 +159,25 @@ const PAGINAS = {
       verCamara();
     };
 
-    $('armar').onclick = () => {
-      estado.armado = !estado.armado;
-      agregarEvento(estado, { tipo: 'sistema', lugar: 'Central', detalle: estado.armado ? 'Sistema armado' : 'Sistema desarmado' }, Date.now());
+    $('modos').onclick = e => {
+      const { modo } = e.target.dataset;
+      if (!modo) return;
+      const antes = estado.armado;
+      cambiarModo(estado, modo, Date.now());
       guardar(); pintar();
-      if (estado.armado) $('plano').querySelector('.perimetro').classList.add('armando');
+      $('modos').querySelector(`[data-modo="${modo}"]`).focus();
+      if (!antes && estado.armado) $('plano').querySelector('.perimetro').classList.add('armando');
     };
+    $('cerrarTodas').onclick = () => {
+      estado.puertas.forEach((p, i) => cambiarPuerta(estado, i, true, Date.now()));
+      guardar(); pintar(); avisar('Todas las puertas están cerradas');
+    };
+    $('sirena').onclick = () => {
+      cambiarSirena(estado, !estado.sirena, Date.now());
+      guardar(); pintar(); avisar(estado.sirena ? 'Sirena activada (simulada, no suena)' : 'Sirena apagada');
+    };
+    $('captura').onclick = () => capturar(video, elegida);
+    $('ampliar').onclick = () => ampliar(video.parentNode);
     // Los botones se vuelven a dibujar, así que se devuelve el foco al mismo.
     const alTocar = e => {
       const b = e.target.closest('button');
@@ -182,27 +225,13 @@ const PAGINAS = {
       });
       $('pausarTodas').textContent = estado.camaras.some(c => c.activa) ? 'Pausar todas' : 'Reanudar todas';
     };
-    const capturar = i => {
-      const v = videos[i];
-      if (v.readyState < 2) return avisar('El video todavía está cargando');
-      const lienzo = document.createElement('canvas'), alto = 40;
-      lienzo.width = v.videoWidth; lienzo.height = v.videoHeight + alto;
-      const x = lienzo.getContext('2d');
-      x.fillStyle = '#0f172a'; x.fillRect(0, 0, lienzo.width, lienzo.height);
-      x.drawImage(v, 0, alto);
-      x.fillStyle = '#e2e8f0'; x.font = '600 18px "Segoe UI", sans-serif';
-      x.fillText(estado.camaras[i].nombre, 12, 26, lienzo.width / 2);
-      x.textAlign = 'right'; x.fillText(new Date().toLocaleString('es-GT', { hour12: false }), lienzo.width - 12, 26);
-      descargar(lienzo.toDataURL('image/png'), `lockbyte-camara-${i + 1}.png`);
-      avisar(`Captura guardada: ${estado.camaras[i].nombre}`);
-    };
     caja.onclick = e => {
       const accion = e.target.dataset.accion;
       if (!accion) return;
       const t = e.target.closest('article'), i = tarjetas.indexOf(t), c = estado.camaras[i];
       if (accion === 'pausar') { c.activa = !c.activa; guardar(); pintar(); }
-      if (accion === 'ampliar') t.querySelector('.video').requestFullscreen?.().catch(() => avisar('Este navegador no permite ampliar'));
-      if (accion === 'captura') capturar(i);
+      if (accion === 'ampliar') ampliar(t.querySelector('.video'));
+      if (accion === 'captura') capturar(videos[i], i);
     };
     $('pausarTodas').onclick = () => {
       const activa = !estado.camaras.some(c => c.activa);
@@ -250,7 +279,7 @@ const PAGINAS = {
 
   accesos() {
     const pintar = () => {
-      $('avisoArmado').textContent = estado.armado ? 'El sistema está armado: abrir una puerta genera una alerta.' : 'El sistema está desarmado: abrir una puerta queda como acceso normal.';
+      $('avisoArmado').textContent = estado.armado ? `Modo ${MODOS[estado.modo].nombre}: abrir una puerta genera una alerta.` : 'Modo Sin vigilar: abrir una puerta queda como acceso normal.';
       $('puertas').innerHTML = estado.puertas.map((p, i) => `<article class="${p.cerrada ? '' : 'abierta'}"><h2>${esc(p.nombre)}</h2>
         <p class="situacion">${p.cerrada ? 'Cerrada' : 'Abierta'}</p><p>Desde ${fechaCorta(p.cambio)}</p>
         <button data-puerta="${i}" aria-label="${p.cerrada ? 'Abrir' : 'Cerrar'} ${esc(p.nombre)}">${p.cerrada ? 'Abrir' : 'Cerrar'}</button></article>`).join('');

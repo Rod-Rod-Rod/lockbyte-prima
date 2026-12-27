@@ -11,10 +11,10 @@ Esta es la versión mejorada del proyecto original.
 
 Abre `index.html` en el navegador. No hay que instalar nada, pero los videos necesitan internet.
 
-- **Inicio:** cámara principal, plano con cámaras y puertas, armado del sistema, actividad reciente y gráfica de la semana.
+- **Inicio:** cámara principal, línea de movimiento de 24 horas, plano con puertas, modos (En casa, Fuera, Sin vigilar), actividad reciente y gráfica de la semana.
 - **Cámaras:** cuatro grabaciones con pausa, ampliación y captura. La detección de movimiento es simulada.
 - **Eventos:** 500 eventos simulados, con filtros y descarga en CSV.
-- **Accesos:** abrir y cerrar puertas. Con el sistema armado, abrir una genera una alerta.
+- **Accesos:** abrir y cerrar puertas. En los modos En casa y Fuera, abrir una genera una alerta.
 - **Configuración:** sensibilidad y nombres de las cámaras.
 
 Los cambios se guardan solo en el navegador.

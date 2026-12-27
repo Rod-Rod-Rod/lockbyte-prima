@@ -15,6 +15,12 @@ const VIDEOS = [
     fuente: 'https://commons.wikimedia.org/wiki/File:E18-Lysaker_(02).ogv', autor: 'Kjetil_r', licencia: 'dominio público' },
 ];
 const TIPOS = { movimiento: 'Movimiento', acceso: 'Acceso', alerta: 'Alerta', sistema: 'Sistema' };
+// En casa avisan las puertas pero no el movimiento, para no llenarse de avisos de uno mismo.
+const MODOS = {
+  casa: { nombre: 'En casa', explica: 'Avisan las puertas. El movimiento no.' },
+  fuera: { nombre: 'Fuera', explica: 'Avisan las puertas y el movimiento.' },
+  apagado: { nombre: 'Sin vigilar', explica: 'Las cámaras graban, pero nada avisa.' },
+};
 const SENSIBILIDAD = { baja: 0.25, media: 0.6, alta: 1 };
 
 function crearAzar(semilla) {
@@ -42,7 +48,9 @@ function crearEventos(cantidad, ahora, semilla = 2025) {
 
 function estadoInicial(ahora) {
   return {
+    modo: 'fuera',
     armado: true,
+    sirena: false,
     sensibilidad: 'media',
     camaras: CAMARAS.map(nombre => ({ nombre, activa: true })),
     puertas: PUERTAS.map(nombre => ({ nombre, cerrada: true, cambio: ahora })),
@@ -73,6 +81,18 @@ function agregarEvento(estado, evento, ahora) {
   estado.eventos = [{ id, fecha: ahora, ...evento }, ...estado.eventos].slice(0, MAXIMO_EVENTOS);
 }
 
+function cambiarModo(estado, modo, ahora) {
+  if (estado.modo === modo) return;
+  estado.modo = modo;
+  estado.armado = modo !== 'apagado';
+  agregarEvento(estado, { tipo: 'sistema', lugar: 'Central', detalle: `Modo: ${MODOS[modo].nombre}` }, ahora);
+}
+
+function cambiarSirena(estado, encendida, ahora) {
+  estado.sirena = encendida;
+  agregarEvento(estado, { tipo: encendida ? 'alerta' : 'sistema', lugar: 'Central', detalle: encendida ? 'Sirena activada desde el panel' : 'Sirena apagada' }, ahora);
+}
+
 function cambiarPuerta(estado, indice, cerrada, ahora) {
   const p = estado.puertas[indice];
   if (p.cerrada === cerrada) return;
@@ -82,7 +102,7 @@ function cambiarPuerta(estado, indice, cerrada, ahora) {
   agregarEvento(estado, {
     tipo: alerta ? 'alerta' : 'acceso',
     lugar: p.nombre,
-    detalle: cerrada ? 'Puerta cerrada' : alerta ? 'Puerta abierta con el sistema armado' : 'Puerta abierta desde el panel',
+    detalle: cerrada ? 'Puerta cerrada' : alerta ? 'Puerta abierta durante la vigilancia' : 'Puerta abierta desde el panel',
   }, ahora);
 }
 
@@ -116,5 +136,5 @@ function eventosACSV(eventos) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { crearEventos, ponerAlDia, haceCuanto, estadoInicial, agregarEvento, cambiarPuerta, filtrarEventos, eventosPorDia, eventosACSV, MAXIMO_EVENTOS };
+  module.exports = { crearEventos, ponerAlDia, haceCuanto, estadoInicial, agregarEvento, cambiarModo, cambiarSirena, cambiarPuerta, filtrarEventos, eventosPorDia, eventosACSV, MAXIMO_EVENTOS };
 }
