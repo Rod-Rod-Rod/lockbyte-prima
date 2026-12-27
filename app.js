@@ -64,36 +64,50 @@ const PAGINAS = {
   },
 
   camaras() {
-    // YouTube rechaza los videos insertados si la página se abre como archivo suelto.
-    const sinServidor = location.protocol === 'file:';
     const caja = $('camaras');
-    caja.innerHTML = VIDEOS.map(v => `<article><div class="barra"><span class="nombre"></span><time></time></div><div class="video"></div>
-      <div class="pie"><button data-accion="pausar"></button><button data-accion="ampliar">Ampliar</button></div>
-      <p class="credito">Video de <a href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener">${esc(v.autor)}</a>, licencia <a href="https://creativecommons.org/licenses/by/3.0/deed.es" target="_blank" rel="noopener">CC BY</a></p></article>`).join('');
+    caja.innerHTML = VIDEOS.map(v => `<article><div class="barra"><span class="nombre"></span><time></time></div>
+      <div class="video"><video src="${v.url}" muted loop playsinline disablepictureinpicture crossorigin="anonymous"></video><p hidden></p></div>
+      <div class="pie"><button data-accion="pausar"></button><button data-accion="ampliar">Ampliar</button><button data-accion="captura">Captura</button></div></article>`).join('');
     const tarjetas = [...caja.children];
-    $('sinServidor').hidden = !sinServidor;
+    const videos = tarjetas.map(t => t.querySelector('video'));
+    videos.forEach(v => {
+      v.muted = true;
+      v.onerror = () => { v.nextElementSibling.textContent = 'No se pudo cargar el video. Revisa tu conexión.'; v.nextElementSibling.hidden = false; };
+    });
 
     const pintar = () => {
       tarjetas.forEach((t, i) => {
-        const c = estado.camaras[i], { id } = VIDEOS[i], video = t.querySelector('.video');
+        const c = estado.camaras[i], v = videos[i];
         t.querySelector('.nombre').textContent = c.nombre;
+        v.setAttribute('aria-label', `Grabación: ${c.nombre}`);
         t.querySelector('[data-accion=pausar]').textContent = c.activa ? 'Pausar' : 'Reanudar';
-        t.querySelector('[data-accion=ampliar]').disabled = !c.activa;
-        // Solo se vuelve a crear el video si cambió, para no reiniciar los demás.
-        if (video.dataset.activa === String(c.activa)) return;
-        video.dataset.activa = c.activa;
-        if (!c.activa) video.innerHTML = '<p>Cámara en pausa</p>';
-        else if (sinServidor) video.innerHTML = `<img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="Imagen del video">`;
-        else video.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=0&playsinline=1&rel=0" title="Grabación: ${esc(c.nombre)}" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+        t.classList.toggle('pausada', !c.activa);
+        if (!c.activa) v.pause();
+        else if (v.paused) v.play().catch(() => { /* pausado antes de cargar, o el error ya se muestra */ });
       });
       $('pausarTodas').textContent = estado.camaras.some(c => c.activa) ? 'Pausar todas' : 'Reanudar todas';
+    };
+    const capturar = i => {
+      const v = videos[i];
+      if (v.readyState < 2) return avisar('El video todavía está cargando');
+      const lienzo = document.createElement('canvas'), alto = 40;
+      lienzo.width = v.videoWidth; lienzo.height = v.videoHeight + alto;
+      const x = lienzo.getContext('2d');
+      x.fillStyle = '#0f172a'; x.fillRect(0, 0, lienzo.width, lienzo.height);
+      x.drawImage(v, 0, alto);
+      x.fillStyle = '#e2e8f0'; x.font = '600 18px "Segoe UI", sans-serif';
+      x.fillText(estado.camaras[i].nombre, 12, 26, lienzo.width / 2);
+      x.textAlign = 'right'; x.fillText(new Date().toLocaleString('es-GT', { hour12: false }), lienzo.width - 12, 26);
+      descargar(lienzo.toDataURL('image/png'), `lockbyte-camara-${i + 1}.png`);
+      avisar(`Captura guardada: ${estado.camaras[i].nombre}`);
     };
     caja.onclick = e => {
       const accion = e.target.dataset.accion;
       if (!accion) return;
-      const t = e.target.closest('article'), c = estado.camaras[tarjetas.indexOf(t)];
+      const t = e.target.closest('article'), i = tarjetas.indexOf(t), c = estado.camaras[i];
       if (accion === 'pausar') { c.activa = !c.activa; guardar(); pintar(); }
       if (accion === 'ampliar') t.querySelector('.video').requestFullscreen?.().catch(() => avisar('Este navegador no permite ampliar'));
+      if (accion === 'captura') capturar(i);
     };
     $('pausarTodas').onclick = () => {
       const activa = !estado.camaras.some(c => c.activa);
@@ -103,7 +117,7 @@ const PAGINAS = {
     const hora = () => tarjetas.forEach(t => { t.querySelector('time').textContent = new Date().toLocaleString('es-GT', { hour12: false }); });
     hora();
     setInterval(hora, 1000);
-    // La detección es simulada: el navegador no puede analizar un video de YouTube.
+    // La detección es simulada: se elige una cámara activa al azar.
     setInterval(() => {
       const activas = estado.camaras.filter(c => c.activa);
       if (document.hidden || !estado.armado || !activas.length || Math.random() > SENSIBILIDAD[estado.sensibilidad]) return;
@@ -177,6 +191,7 @@ const PAGINAS = {
       f.sensibilidad.value = estado.sensibilidad;
       $('nombres').innerHTML = estado.camaras.map((c, i) => `<label class="campo">Cámara ${i + 1}<input name="camara" maxlength="30" required value="${esc(c.nombre)}"></label>`).join('');
     };
+    $('creditos').innerHTML = VIDEOS.map((v, i) => `<li>${CAMARAS[i]}: <a href="${v.fuente}" target="_blank" rel="noopener">${esc(v.autor)}</a>, ${v.licencia}</li>`).join('');
     f.onsubmit = e => {
       e.preventDefault();
       const nombres = [...f.querySelectorAll('[name=camara]')].map(x => x.value.trim());

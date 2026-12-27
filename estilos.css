@@ -45,11 +45,12 @@ time { color: var(--suave); font-variant-numeric: tabular-nums; white-space: now
 .camaras { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 24px; }
 .barra { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 9px 12px; background: var(--panel); border-radius: 8px 8px 0 0; }
 .barra .nombre { font-weight: 600; overflow-wrap: anywhere; }
-.video { display: grid; place-items: center; aspect-ratio: 16 / 9; background: #020617; border-radius: 0 0 8px 8px; overflow: hidden; }
-.video iframe, .video img { width: 100%; height: 100%; border: 0; object-fit: cover; }
+.video { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; background: #020617; border-radius: 0 0 8px 8px; overflow: hidden; }
+.video video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.video p { position: relative; margin: 0; padding: 16px; text-align: center; }
+.pausada video { opacity: .45; }
 .video:fullscreen { aspect-ratio: auto; border-radius: 0; }
 .pie { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; }
-.credito { margin: 8px 0 0; color: var(--suave); font-size: 15px; }
 .filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
 .filtros label, .campo { display: grid; gap: 5px; color: var(--suave); }
 .campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }

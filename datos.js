@@ -2,12 +2,17 @@
 const MAXIMO_EVENTOS = 800;
 const PUERTAS = ['Puerta principal', 'Portón', 'Bodega', 'Puerta trasera'];
 const CAMARAS = ['Entrada principal', 'Estacionamiento', 'Techo', 'Calle'];
-// Grabaciones de YouTube con licencia Creative Commons (CC BY), en el mismo orden que CAMARAS
+// Grabaciones de Wikimedia Commons con licencia libre, en el mismo orden que CAMARAS
+const COMMONS = 'https://upload.wikimedia.org/wikipedia/commons';
 const VIDEOS = [
-  { id: 'mDvnlkXQlDM', autor: 'Dollar Stock Video' },
-  { id: 'X_ZjuvtAFgg', autor: 'Footage Factory' },
-  { id: 'dX3v-U-iNrk', autor: 'Bieup Hieut' },
-  { id: 'MNn9qKG2UFI', autor: 'Karol Majek' },
+  { url: `${COMMONS}/transcoded/e/e3/Traffic_on_a_cobbled_street_-_soundscape.webm/Traffic_on_a_cobbled_street_-_soundscape.webm.480p.vp9.webm`,
+    fuente: 'https://commons.wikimedia.org/wiki/File:Traffic_on_a_cobbled_street_-_soundscape.webm', autor: 'Sounds of Changes', licencia: 'CC BY 3.0' },
+  { url: `${COMMONS}/transcoded/1/14/BLK-HDPTZ12_Security_Camera_Parking_Lot_Surveillance_Video.webm/BLK-HDPTZ12_Security_Camera_Parking_Lot_Surveillance_Video.webm.480p.vp9.webm`,
+    fuente: 'https://commons.wikimedia.org/wiki/File:BLK-HDPTZ12_Security_Camera_Parking_Lot_Surveillance_Video.webm', autor: 'Supercircuits', licencia: 'dominio público' },
+  { url: `${COMMONS}/4/42/Jimmy_Spaceman_-_time-lapse_%28geystones_rd%29.webm`,
+    fuente: 'https://commons.wikimedia.org/wiki/File:Jimmy_Spaceman_-_time-lapse_(geystones_rd).webm', autor: 'Jimmy Spaceman', licencia: 'CC BY 3.0' },
+  { url: `${COMMONS}/transcoded/2/26/E18-Lysaker_%2802%29.ogv/E18-Lysaker_%2802%29.ogv.480p.vp9.webm`,
+    fuente: 'https://commons.wikimedia.org/wiki/File:E18-Lysaker_(02).ogv', autor: 'Kjetil_r', licencia: 'dominio público' },
 ];
 const TIPOS = { movimiento: 'Movimiento', acceso: 'Acceso', alerta: 'Alerta', sistema: 'Sistema' };
 const SENSIBILIDAD = { baja: 0.25, media: 0.6, alta: 1 };

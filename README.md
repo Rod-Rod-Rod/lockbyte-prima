@@ -9,14 +9,10 @@ Esta es la versión mejorada del proyecto original.
 
 ## Uso
 
-Los videos de YouTube necesitan un servidor local. Con Python instalado, ejecuta esto en la carpeta y abre http://localhost:8000:
-
-```bash
-python -m http.server
-```
+Abre `index.html` en el navegador. No hay que instalar nada, pero los videos necesitan internet.
 
 - **Panel:** estado del sistema, eventos por día y alertas.
-- **Cámaras:** cuatro grabaciones de YouTube, con pausa y ampliación. La detección de movimiento es simulada.
+- **Cámaras:** cuatro grabaciones con pausa, ampliación y captura. La detección de movimiento es simulada.
 - **Eventos:** 500 eventos simulados, con filtros y descarga en CSV.
 - **Accesos:** abrir y cerrar puertas. Con el sistema armado, abrir una genera una alerta.
 - **Configuración:** sensibilidad y nombres de las cámaras.
@@ -25,12 +21,12 @@ Los cambios se guardan solo en el navegador.
 
 ## Créditos de los videos
 
-Los cuatro están publicados en YouTube con licencia Creative Commons Atribución (CC BY):
+Son grabaciones de Wikimedia Commons:
 
-- Entrada principal: [Dollar Stock Video](https://www.youtube.com/watch?v=mDvnlkXQlDM)
-- Estacionamiento: [Footage Factory](https://www.youtube.com/watch?v=X_ZjuvtAFgg)
-- Techo: [Bieup Hieut](https://www.youtube.com/watch?v=dX3v-U-iNrk)
-- Calle: [Karol Majek](https://www.youtube.com/watch?v=MNn9qKG2UFI)
+- Entrada principal: [Sounds of Changes](https://commons.wikimedia.org/wiki/File:Traffic_on_a_cobbled_street_-_soundscape.webm), CC BY 3.0
+- Estacionamiento: [Supercircuits](https://commons.wikimedia.org/wiki/File:BLK-HDPTZ12_Security_Camera_Parking_Lot_Surveillance_Video.webm), dominio público
+- Techo: [Jimmy Spaceman](https://commons.wikimedia.org/wiki/File:Jimmy_Spaceman_-_time-lapse_(geystones_rd).webm), CC BY 3.0
+- Calle: [Kjetil_r](https://commons.wikimedia.org/wiki/File:E18-Lysaker_(02).ogv), dominio público
 
 ## Pruebas
 
