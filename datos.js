@@ -50,6 +50,24 @@ function estadoInicial(ahora) {
   };
 }
 
+// Si pasó tiempo desde la última visita, llena el hueco para que el inicio no salga vacío.
+function ponerAlDia(estado, ahora) {
+  const ultimo = estado.eventos[0]?.fecha ?? 0;
+  if (ahora - ultimo < 2 * 3600000) return;
+  const nuevos = crearEventos(500, ahora, (ahora % 2147483646) + 1).filter(e => e.fecha > ultimo);
+  const id = estado.eventos[0]?.id ?? 0;
+  estado.eventos = [...nuevos.map((e, i) => ({ ...e, id: id + nuevos.length - i })), ...estado.eventos].slice(0, MAXIMO_EVENTOS);
+}
+
+function haceCuanto(fecha, ahora) {
+  const minutos = Math.max(0, Math.floor((ahora - fecha) / 60000));
+  const decir = (n, uno, varios) => `hace ${n} ${n === 1 ? uno : varios}`;
+  if (minutos < 1) return 'hace un momento';
+  if (minutos < 60) return decir(minutos, 'minuto', 'minutos');
+  if (minutos < 1440) return decir(Math.floor(minutos / 60), 'hora', 'horas');
+  return decir(Math.floor(minutos / 1440), 'día', 'días');
+}
+
 function agregarEvento(estado, evento, ahora) {
   const id = (estado.eventos[0]?.id || 0) + 1;
   estado.eventos = [{ id, fecha: ahora, ...evento }, ...estado.eventos].slice(0, MAXIMO_EVENTOS);
@@ -84,7 +102,8 @@ function eventosPorDia(eventos, ahora, dias = 7) {
     inicio.setDate(inicio.getDate() - (dias - 1 - i));
     const fin = new Date(inicio);
     fin.setDate(fin.getDate() + 1);
-    return { fecha: inicio.getTime(), total: eventos.filter(e => e.fecha >= inicio && e.fecha < fin).length };
+    const delDia = eventos.filter(e => e.fecha >= inicio && e.fecha < fin);
+    return { fecha: inicio.getTime(), total: delDia.length, alertas: delDia.filter(e => e.tipo === 'alerta').length };
   });
 }
 
@@ -97,5 +116,5 @@ function eventosACSV(eventos) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { crearEventos, estadoInicial, agregarEvento, cambiarPuerta, filtrarEventos, eventosPorDia, eventosACSV, MAXIMO_EVENTOS };
+  module.exports = { crearEventos, ponerAlDia, haceCuanto, estadoInicial, agregarEvento, cambiarPuerta, filtrarEventos, eventosPorDia, eventosACSV, MAXIMO_EVENTOS };
 }

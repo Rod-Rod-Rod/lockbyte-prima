@@ -11,7 +11,7 @@ Esta es la versión mejorada del proyecto original.
 
 Abre `index.html` en el navegador. No hay que instalar nada, pero los videos necesitan internet.
 
-- **Panel:** estado del sistema, eventos por día y alertas.
+- **Inicio:** cámara principal, plano con cámaras y puertas, armado del sistema, actividad reciente y gráfica de la semana.
 - **Cámaras:** cuatro grabaciones con pausa, ampliación y captura. La detección de movimiento es simulada.
 - **Eventos:** 500 eventos simulados, con filtros y descarga en CSV.
 - **Accesos:** abrir y cerrar puertas. Con el sistema armado, abrir una genera una alerta.

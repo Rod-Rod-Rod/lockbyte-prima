@@ -40,3 +40,16 @@ test('CSV escapa comillas y fórmulas', () => {
   const csv = d.eventosACSV([{ id: 1, fecha: AHORA, tipo: 'sistema', lugar: '=A1', detalle: 'di "hola"' }]);
   assert.match(csv, /"'=A1","di ""hola"""/);
 });
+test('al volver después de días llena el hueco sin repetir id', () => {
+  const e = d.estadoInicial(AHORA), luego = AHORA + 3 * 86400000;
+  d.ponerAlDia(e, AHORA + 60000);
+  assert.equal(e.eventos.length, 500);
+  d.ponerAlDia(e, luego);
+  assert.ok(e.eventos.length > 500 && e.eventos.length <= d.MAXIMO_EVENTOS);
+  assert.equal(new Set(e.eventos.map(x => x.id)).size, e.eventos.length);
+  assert.ok(e.eventos.every((x, i) => !i || (x.fecha <= e.eventos[i - 1].fecha && x.id < e.eventos[i - 1].id)));
+});
+test('dice hace cuánto pasó algo', () => {
+  const hace = min => d.haceCuanto(AHORA - min * 60000, AHORA);
+  assert.deepEqual([0, 1, 59, 60, 180, 1440, 5000].map(hace), ['hace un momento', 'hace 1 minuto', 'hace 59 minutos', 'hace 1 hora', 'hace 3 horas', 'hace 1 día', 'hace 3 días']);
+});

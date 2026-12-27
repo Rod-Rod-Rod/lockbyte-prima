@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f172a">
-<title>Panel · LockByte</title>
+<title>LockByte · Siempre echándote un ojo</title>
 <link rel="icon" href="LogoLockByte.png">
 <link rel="stylesheet" href="estilos.css">
 </head>
@@ -12,29 +12,40 @@
 <header>
   <a class="marca" href="index.html"><img src="LogoLockByte.png" alt="" width="48" height="48"><span><strong>LOCKBYTE</strong><small>Siempre echándote un ojo</small></span></a>
   <nav aria-label="Principal">
-    <a href="index.html" aria-current="page">Panel</a>
+    <a href="index.html" aria-current="page">Inicio</a>
     <a href="camaras.html">Cámaras</a>
     <a href="eventos.html">Eventos</a>
     <a href="accesos.html">Accesos</a>
     <a href="configuracion.html">Configuración</a>
   </nav>
 </header>
-<p class="aviso">Simulación con fines educativos. Las cámaras muestran grabaciones, no video en vivo.</p>
-<main>
-<section class="estado" id="estadoSistema">
+<section class="estado" id="estadoSistema"><div class="ancho">
+  <span id="candado"></span>
   <div><h1 id="tituloEstado"></h1><p id="detalleEstado"></p></div>
-  <button id="armar" class="principal"></button>
-</section>
-<dl class="cifras" id="cifras"></dl>
+  <button id="armar"></button>
+</div></section>
+<main>
+<div class="vigilancia">
+  <section aria-label="Cámara elegida">
+    <div class="barra"><span><strong class="nombre" id="camaraNombre"></strong> · Grabación</span><time id="hora"></time></div>
+    <div class="video"><video id="camaraVideo" muted loop playsinline disablepictureinpicture></video><p id="camaraAviso" role="status"></p></div>
+    <div class="selector" id="selector" role="group" aria-label="Elegir cámara"></div>
+    <a href="camaras.html">Ver las cuatro cámaras juntas</a>
+  </section>
+  <section>
+    <h2>Plano del lugar</h2>
+    <div id="plano"></div>
+    <ul class="puertasInicio" id="puertasInicio"></ul>
+  </section>
+</div>
 <div class="columnas">
-  <section><h2>Eventos de los últimos 7 días</h2><div id="grafica"></div></section>
-  <section><h2>Alertas recientes</h2><ul class="lista" id="alertas"></ul><a href="eventos.html?tipo=alerta">Ver todas las alertas</a></section>
+  <section><h2>Actividad reciente</h2><p class="nota" id="resumen"></p><ul class="lista" id="actividad"></ul><a href="eventos.html">Ver todos los eventos</a></section>
+  <section><h2>Últimos 7 días</h2><p class="nota leyenda"><span class="total">Eventos</span><span class="alertas">Alertas</span></p><div id="grafica"></div><a href="eventos.html?tipo=alerta">Ver solo las alertas</a></section>
 </div>
 </main>
-<footer>Emprendedores de Negocios · 2025</footer>
+<footer><p>Simulación con fines educativos. Las cámaras muestran grabaciones, no video en vivo.</p><p>Emprendedores de Negocios · 2025</p></footer>
 <div id="mensaje" role="status"></div>
 <script src="datos.js"></script>
-
 <script src="app.js"></script>
 </body>
 </html>
