@@ -15,12 +15,7 @@ const VIDEOS = [
     fuente: 'https://commons.wikimedia.org/wiki/File:E18-Lysaker_(02).ogv', autor: 'Kjetil_r', licencia: 'dominio público' },
 ];
 const TIPOS = { movimiento: 'Movimiento', acceso: 'Acceso', alerta: 'Alerta', sistema: 'Sistema' };
-// En casa avisan las puertas pero no el movimiento, para no llenarse de avisos de uno mismo.
-const MODOS = {
-  casa: { nombre: 'En casa', explica: 'Avisan las puertas. El movimiento no.' },
-  fuera: { nombre: 'Fuera', explica: 'Avisan las puertas y el movimiento.' },
-  apagado: { nombre: 'Sin vigilar', explica: 'Las cámaras graban, pero nada avisa.' },
-};
+const MODOS = { casa: 'En casa', fuera: 'Fuera', apagado: 'Sin vigilar' };
 const SENSIBILIDAD = { baja: 0.25, media: 0.6, alta: 1 };
 
 function crearAzar(semilla) {
@@ -51,11 +46,45 @@ function estadoInicial(ahora) {
     modo: 'fuera',
     armado: true,
     sirena: false,
-    sensibilidad: 'media',
-    camaras: CAMARAS.map(nombre => ({ nombre, activa: true })),
+    // En casa no avisa el movimiento, para no llenarse de avisos de uno mismo.
+    reglas: { casa: { puertas: true, movimiento: false }, fuera: { puertas: true, movimiento: true } },
+    puertaAbierta: 5,
+    sonido: false,
+    camaras: CAMARAS.map(nombre => ({ nombre, activa: true, detecta: true, sensibilidad: 'media' })),
     puertas: PUERTAS.map(nombre => ({ nombre, cerrada: true, cambio: ahora })),
     eventos: crearEventos(500, ahora),
   };
+}
+
+// Completa lo guardado por versiones anteriores, que no tenían modos ni ajustes por cámara
+function completar(guardado, ahora) {
+  const { eventos, camaras, puertas, reglas, ...base } = estadoInicial(ahora);
+  const e = { ...base, reglas, ...guardado };
+  if (!guardado.modo) e.modo = guardado.armado ? 'fuera' : 'apagado';
+  e.camaras = guardado.camaras.map((c, i) => ({ ...camaras[i], sensibilidad: guardado.sensibilidad ?? 'media', ...c }));
+  delete e.sensibilidad;
+  return e;
+}
+
+const avisaPor = (estado, que) => estado.modo !== 'apagado' && estado.reglas[estado.modo][que];
+
+function explicarModo(estado) {
+  if (estado.modo === 'apagado') return 'Las cámaras graban, pero nada avisa.';
+  const { puertas, movimiento } = estado.reglas[estado.modo];
+  if (puertas && movimiento) return 'Avisan las puertas y el movimiento.';
+  if (puertas) return 'Avisan las puertas. El movimiento no.';
+  return movimiento ? 'Avisa el movimiento. Las puertas no.' : 'Este modo tiene todos los avisos apagados.';
+}
+
+// Registra una sola alerta por cada puerta que lleva demasiado tiempo abierta
+function revisarPuertas(estado, ahora) {
+  if (!estado.puertaAbierta || !avisaPor(estado, 'puertas')) return [];
+  const tarde = estado.puertas.filter(p => !p.cerrada && !p.avisada && ahora - p.cambio >= estado.puertaAbierta * 60000);
+  for (const p of tarde) {
+    p.avisada = true;
+    agregarEvento(estado, { tipo: 'alerta', lugar: p.nombre, detalle: `Puerta abierta por más de ${estado.puertaAbierta === 1 ? '1 minuto' : `${estado.puertaAbierta} minutos`}` }, ahora);
+  }
+  return tarde;
 }
 
 // Si pasó tiempo desde la última visita, llena el hueco para que el inicio no salga vacío.
@@ -85,7 +114,7 @@ function cambiarModo(estado, modo, ahora) {
   if (estado.modo === modo) return;
   estado.modo = modo;
   estado.armado = modo !== 'apagado';
-  agregarEvento(estado, { tipo: 'sistema', lugar: 'Central', detalle: `Modo: ${MODOS[modo].nombre}` }, ahora);
+  agregarEvento(estado, { tipo: 'sistema', lugar: 'Central', detalle: `Modo: ${MODOS[modo]}` }, ahora);
 }
 
 function cambiarSirena(estado, encendida, ahora) {
@@ -98,7 +127,8 @@ function cambiarPuerta(estado, indice, cerrada, ahora) {
   if (p.cerrada === cerrada) return;
   p.cerrada = cerrada;
   p.cambio = ahora;
-  const alerta = !cerrada && estado.armado;
+  p.avisada = false;
+  const alerta = !cerrada && avisaPor(estado, 'puertas');
   agregarEvento(estado, {
     tipo: alerta ? 'alerta' : 'acceso',
     lugar: p.nombre,
@@ -136,5 +166,5 @@ function eventosACSV(eventos) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { crearEventos, ponerAlDia, haceCuanto, estadoInicial, agregarEvento, cambiarModo, cambiarSirena, cambiarPuerta, filtrarEventos, eventosPorDia, eventosACSV, MAXIMO_EVENTOS };
+  module.exports = { completar, avisaPor, explicarModo, revisarPuertas, crearEventos, ponerAlDia, haceCuanto, estadoInicial, agregarEvento, cambiarModo, cambiarSirena, cambiarPuerta, filtrarEventos, eventosPorDia, eventosACSV, MAXIMO_EVENTOS };
 }

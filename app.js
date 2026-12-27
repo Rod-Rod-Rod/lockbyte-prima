@@ -7,10 +7,7 @@ const numero = n => n.toLocaleString('es-GT');
 function leerEstado() {
   try {
     const e = JSON.parse(localStorage.getItem(CLAVE));
-    if (e?.eventos && e.camaras?.length === 4 && e.puertas?.length === 4) {
-      e.modo ??= e.armado ? 'fuera' : 'apagado'; // datos guardados antes de que hubiera modos
-      return e;
-    }
+    if (e?.eventos && e.camaras?.length === 4 && e.puertas?.length === 4) return completar(e, Date.now());
   } catch { /* dato dañado: se crea la demostración de nuevo */ }
   return estadoInicial(Date.now());
 }
@@ -38,6 +35,10 @@ const TRAZOS = {
   acceso: 'M6 21V4h12v17M3 21h18M14.5 12.5h.01',
   alerta: 'M12 4 2.8 20h18.4zM12 10v4.5M12 17.2h.01',
   sistema: 'M12 3l7.5 3v5.5c0 4.5-3 8-7.5 9.5-4.5-1.5-7.5-5-7.5-9.5V6zM9 12l2.2 2.2 4-4.2',
+  camara: 'M3 7h12v10H3zM15 11l6-3v8l-6-3',
+  aviso: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4',
+  ajuste: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
+  credito: 'M5 3h9l5 5v13H5zM9 12h6M9 16h6',
   cerrado: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
   abierto: 'M6 11h12v9H6zM8.5 11V7a3.5 3.5 0 0 1 6.8-1.2',
 };
@@ -63,18 +64,36 @@ function capturar(v, i) {
   avisar(`Captura guardada: ${estado.camaras[i].nombre}`);
 }
 
-// La detección es simulada: cada 15 segundos se elige una cámara activa al azar.
-function vigilar(alDetectar) {
+function sonar() {
+  const audio = sonar.audio ??= new AudioContext();
+  audio.resume();
+  const tono = audio.createOscillator(), volumen = audio.createGain(), t = audio.currentTime;
+  tono.frequency.setValueAtTime(880, t);
+  tono.frequency.setValueAtTime(660, t + 0.15);
+  volumen.gain.setValueAtTime(0.15, t);
+  volumen.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+  tono.connect(volumen).connect(audio.destination);
+  tono.start(t); tono.stop(t + 0.4);
+}
+
+// La detección es simulada: cada 15 segundos se elige una cámara al azar entre las que detectan.
+function vigilar(alCambiar) {
   setInterval(() => {
-    const activas = estado.camaras.filter(c => c.activa);
-    if (document.hidden || estado.modo !== 'fuera' || !activas.length || Math.random() > SENSIBILIDAD[estado.sensibilidad]) return;
-    const c = activas[Math.floor(Math.random() * activas.length)];
-    agregarEvento(estado, { tipo: 'movimiento', lugar: c.nombre, detalle: 'Movimiento detectado' }, Date.now());
+    if (document.hidden) return;
+    const tarde = revisarPuertas(estado, Date.now());
+    const posibles = avisaPor(estado, 'movimiento') ? estado.camaras.filter(c => c.activa && c.detecta) : [];
+    const c = posibles[Math.floor(Math.random() * posibles.length)];
+    const hubo = c && Math.random() <= SENSIBILIDAD[c.sensibilidad];
+    if (hubo) agregarEvento(estado, { tipo: 'movimiento', lugar: c.nombre, detalle: 'Movimiento detectado' }, Date.now());
+    if (!hubo && !tarde.length) return;
     guardar();
-    avisar(`Movimiento detectado: ${c.nombre}`);
-    alDetectar?.(estado.camaras.indexOf(c));
+    avisar(tarde.length ? `Sigue abierta: ${tarde.map(p => p.nombre).join(', ')}` : `Movimiento detectado: ${c.nombre}`);
+    if (estado.sonido) sonar();
+    alCambiar?.(hubo ? estado.camaras.indexOf(c) : -1);
   }, 15000);
 }
+
+const botonesModo = () => Object.entries(MODOS).map(([m, nombre]) => `<button type="button" data-modo="${m}" aria-pressed="${m === estado.modo}">${nombre}</button>`).join('');
 
 // Plano: puertas en el orden de PUERTAS y cámaras en el orden de CAMARAS.
 // Cada puerta es una hoja que gira sobre su bisagra (x, y). Cada cámara tiene su posición y la zona que cubre.
@@ -132,8 +151,8 @@ const PAGINAS = {
       $('plano').classList.toggle('desarmado', !estado.armado);
       $('tituloEstado').textContent = estado.sirena ? 'Sirena activada' : abiertas.length ? `${abiertas.length === 1 ? 'Puerta abierta' : 'Puertas abiertas'}: ${abiertas.join(', ')}` : 'Todo cerrado';
       $('tituloEstado').className = estado.sirena ? 'alerta' : abiertas.length ? 'pendiente' : '';
-      $('detalleEstado').textContent = `${MODOS[estado.modo].explica}${ultima ? ` Última alerta ${haceCuanto(ultima.fecha, ahora)}: ${ultima.lugar}.` : ''}`;
-      $('modos').innerHTML = Object.entries(MODOS).map(([m, x]) => `<button data-modo="${m}" aria-pressed="${m === estado.modo}">${x.nombre}</button>`).join('');
+      $('detalleEstado').textContent = `${explicarModo(estado)}${ultima ? ` Última alerta ${haceCuanto(ultima.fecha, ahora)}: ${ultima.lugar}.` : ''}`;
+      $('modos').innerHTML = botonesModo();
       $('cerrarTodas').disabled = !abiertas.length;
       $('sirena').textContent = estado.sirena ? 'Apagar sirena' : 'Activar sirena';
       $('sirena').className = estado.sirena ? 'encendida' : 'peligro';
@@ -197,7 +216,7 @@ const PAGINAS = {
     const hora = () => { $('hora').textContent = new Date().toLocaleString('es-GT', { hour12: false }); };
     hora();
     setInterval(hora, 1000);
-    vigilar(i => { pintar(); $('plano').querySelector(`[data-camara="${i}"]`).classList.add('detectado'); });
+    vigilar(i => { pintar(); $('plano').querySelector(`[data-camara="${i}"]`)?.classList.add('detectado'); });
     return pintar;
   },
 
@@ -279,7 +298,7 @@ const PAGINAS = {
 
   accesos() {
     const pintar = () => {
-      $('avisoArmado').textContent = estado.armado ? `Modo ${MODOS[estado.modo].nombre}: abrir una puerta genera una alerta.` : 'Modo Sin vigilar: abrir una puerta queda como acceso normal.';
+      $('avisoArmado').textContent = `Modo ${MODOS[estado.modo]}: ${avisaPor(estado, 'puertas') ? 'abrir una puerta genera una alerta.' : 'abrir una puerta queda como acceso normal.'}`;
       $('puertas').innerHTML = estado.puertas.map((p, i) => `<article class="${p.cerrada ? '' : 'abierta'}"><h2>${esc(p.nombre)}</h2>
         <p class="situacion">${p.cerrada ? 'Cerrada' : 'Abierta'}</p><p>Desde ${fechaCorta(p.cambio)}</p>
         <button data-puerta="${i}" aria-label="${p.cerrada ? 'Abrir' : 'Cerrar'} ${esc(p.nombre)}">${p.cerrada ? 'Abrir' : 'Cerrar'}</button></article>`).join('');
@@ -298,25 +317,70 @@ const PAGINAS = {
       estado.puertas.forEach((p, i) => cambiarPuerta(estado, i, true, Date.now()));
       guardar(); pintar(); avisar('Todas las puertas están cerradas');
     };
+    vigilar(pintar);
     return pintar;
   },
 
   configuracion() {
     const f = $('ajustes');
-    const pintar = () => {
-      f.sensibilidad.value = estado.sensibilidad;
-      $('nombres').innerHTML = estado.camaras.map((c, i) => `<label class="campo">Cámara ${i + 1}<input name="camara" maxlength="30" required value="${esc(c.nombre)}"></label>`).join('');
-    };
+    const interruptor = (datos, nombre) => `<input type="checkbox" role="switch" ${datos} aria-label="${nombre}">`;
+    $('indice').innerHTML = [['vigilancia', 'sistema', 'Vigilancia'], ['camaras', 'camara', 'Cámaras'], ['puertas', 'acceso', 'Puertas'], ['avisos', 'aviso', 'Avisos'], ['sistema', 'ajuste', 'Sistema'], ['creditosVideos', 'credito', 'Créditos']]
+      .map(([id, dibujo, nombre]) => `<a href="#${id}">${icono(dibujo)}${nombre}</a>`).join('');
+    $('reglas').innerHTML = ['casa', 'fuera'].map(m => `<tr><th scope="row">${MODOS[m]}</th>${[['puertas', 'puerta abierta'], ['movimiento', 'movimiento']].map(([que, nombre]) => `<td>${interruptor(`data-modo="${m}" data-que="${que}"`, `${MODOS[m]}: avisar por ${nombre}`)}</td>`).join('')}</tr>`).join('')
+      + `<tr><th scope="row">${MODOS.apagado}</th><td colspan="2">No avisa nada</td></tr>`;
+    $('listaCamaras').innerHTML = VIDEOS.map((v, i) => `<li data-camara="${i}">
+      <img src="camara-${i + 1}.jpg" alt="" width="320" height="180">
+      <label class="nombreCamara">Nombre de la cámara ${i + 1}<input data-campo="nombre" maxlength="30" autocomplete="off"></label>
+      <label>Sensibilidad<select data-campo="sensibilidad"><option value="baja">Baja</option><option value="media">Media</option><option value="alta">Alta</option></select></label>
+      <label class="llave">Detectar movimiento<input type="checkbox" role="switch" data-campo="detecta"></label>
+      <label class="llave">Encendida<input type="checkbox" role="switch" data-campo="activa"></label></li>`).join('');
     $('creditos').innerHTML = VIDEOS.map((v, i) => `<li>${CAMARAS[i]}: <a href="${v.fuente}" target="_blank" rel="noopener">${esc(v.autor)}</a>, ${v.licencia}</li>`).join('');
-    f.onsubmit = e => {
-      e.preventDefault();
-      const nombres = [...f.querySelectorAll('[name=camara]')].map(x => x.value.trim());
-      if (nombres.some(n => !n)) return avisar('Escribe un nombre para cada cámara');
-      if (new Set(nombres).size < nombres.length) return avisar('Los nombres no se pueden repetir');
-      estado.sensibilidad = f.sensibilidad.value;
-      nombres.forEach((n, i) => { estado.camaras[i].nombre = n; });
-      guardar(); pintar(); avisar('Cambios guardados');
+
+    const pintar = () => {
+      $('modos').innerHTML = botonesModo();
+      $('explicaModo').textContent = explicarModo(estado);
+      $('reglas').querySelectorAll('input').forEach(x => { x.checked = estado.reglas[x.dataset.modo][x.dataset.que]; });
+      [...$('listaCamaras').children].forEach((li, i) => {
+        const c = estado.camaras[i];
+        li.classList.toggle('apagada', !c.activa);
+        li.querySelectorAll('[data-campo]').forEach(x => {
+          const { campo } = x.dataset;
+          if (x.type === 'checkbox') x.checked = c[campo]; else x.value = c[campo];
+          x.disabled = !c.activa && (campo === 'detecta' || campo === 'sensibilidad');
+        });
+      });
+      f.puertaAbierta.value = estado.puertaAbierta;
+      f.sonido.checked = estado.sonido;
+      const abiertas = estado.puertas.filter(p => !p.cerrada).map(p => p.nombre);
+      $('estadoPuertas').textContent = abiertas.length ? `Abiertas: ${abiertas.join(', ')}.` : 'Todas están cerradas.';
+      $('registro').textContent = `${numero(estado.eventos.length)} eventos guardados, desde el ${fechaCorta(estado.eventos.at(-1).fecha)}. Al llegar a ${MAXIMO_EVENTOS} se borran los más viejos.`;
     };
+    const cambiarNombre = (i, nombre) => {
+      if (!nombre) return 'Escribe un nombre para la cámara';
+      if (estado.camaras.some((c, j) => j !== i && c.nombre === nombre)) return 'Ya hay una cámara con ese nombre';
+      estado.camaras[i].nombre = nombre;
+    };
+    // Cada cambio se guarda al momento
+    f.onchange = ({ target: x }) => {
+      const { campo, modo, que } = x.dataset, i = Number(x.closest('[data-camara]')?.dataset.camara);
+      let error;
+      if (que) estado.reglas[modo][que] = x.checked;
+      else if (campo === 'nombre') error = cambiarNombre(i, x.value.trim());
+      else if (campo) estado.camaras[i][campo] = x.type === 'checkbox' ? x.checked : x.value;
+      else if (x.name === 'sonido') { estado.sonido = x.checked; if (x.checked) sonar(); }
+      else if (x.name === 'puertaAbierta') estado.puertaAbierta = Number(x.value);
+      if (!error) guardar();
+      pintar(); avisar(error || 'Cambio guardado');
+    };
+    f.onsubmit = e => e.preventDefault();
+    $('modos').onclick = e => {
+      const { modo } = e.target.dataset;
+      if (!modo) return;
+      cambiarModo(estado, modo, Date.now());
+      guardar(); pintar(); avisar(`Modo: ${MODOS[modo]}`);
+      $('modos').querySelector(`[data-modo="${modo}"]`).focus();
+    };
+    $('probar').onclick = sonar;
     $('restaurar').onclick = () => {
       if (!confirm('¿Restaurar la demostración? Se borrarán tus cambios.')) return;
       estado = estadoInicial(Date.now());

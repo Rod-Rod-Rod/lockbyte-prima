@@ -17,7 +17,7 @@ test('abrir una puerta con el sistema armado genera alerta', () => {
   assert.equal(e.eventos.length, 501);
 });
 test('abrir desarmado es un acceso normal', () => {
-  const e = d.estadoInicial(AHORA); e.armado = false;
+  const e = d.estadoInicial(AHORA); e.modo = 'apagado';
   d.cambiarPuerta(e, 1, false, AHORA);
   assert.equal(e.eventos[0].tipo, 'acceso');
 });
@@ -66,4 +66,28 @@ test('la sirena queda registrada como alerta', () => {
   const e = d.estadoInicial(AHORA);
   d.cambiarSirena(e, true, AHORA);
   assert.equal(e.sirena, true); assert.equal(e.eventos[0].tipo, 'alerta');
+});
+test('las reglas de cada modo mandan sobre los avisos', () => {
+  const e = d.estadoInicial(AHORA);
+  assert.ok(d.avisaPor(e, 'movimiento'));
+  d.cambiarModo(e, 'casa', AHORA); assert.equal(d.avisaPor(e, 'movimiento'), false);
+  e.reglas.casa.puertas = false; d.cambiarPuerta(e, 0, false, AHORA);
+  assert.equal(e.eventos[0].tipo, 'acceso');
+});
+test('una puerta olvidada avisa una sola vez', () => {
+  const e = d.estadoInicial(AHORA), min = 60000;
+  d.cambiarPuerta(e, 2, false, AHORA);
+  assert.equal(d.revisarPuertas(e, AHORA + 4 * min).length, 0);
+  assert.equal(d.revisarPuertas(e, AHORA + 5 * min).length, 1);
+  assert.equal(d.revisarPuertas(e, AHORA + 9 * min).length, 0);
+  assert.equal(e.eventos[0].detalle, 'Puerta abierta por más de 5 minutos');
+});
+test('completa los datos guardados por versiones anteriores', () => {
+  const viejo = d.estadoInicial(AHORA);
+  viejo.camaras = viejo.camaras.map(({ nombre }) => ({ nombre, activa: false }));
+  for (const x of ['modo', 'reglas', 'sonido', 'puertaAbierta', 'sirena']) delete viejo[x];
+  const e = d.completar({ ...viejo, armado: false, sensibilidad: 'alta' }, AHORA);
+  assert.equal(e.modo, 'apagado'); assert.equal(e.puertaAbierta, 5); assert.ok(e.reglas.casa.puertas);
+  assert.deepEqual(e.camaras[0], { nombre: 'Entrada principal', activa: false, detecta: true, sensibilidad: 'alta' });
+  assert.equal(e.eventos.length, 500);
 });

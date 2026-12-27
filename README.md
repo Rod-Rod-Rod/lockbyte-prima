@@ -15,7 +15,7 @@ Abre `index.html` en el navegador. No hay que instalar nada, pero los videos nec
 - **Cámaras:** cuatro grabaciones con pausa, ampliación y captura. La detección de movimiento es simulada.
 - **Eventos:** 500 eventos simulados, con filtros y descarga en CSV.
 - **Accesos:** abrir y cerrar puertas. En los modos En casa y Fuera, abrir una genera una alerta.
-- **Configuración:** sensibilidad y nombres de las cámaras.
+- **Configuración:** modo y qué avisa en cada uno, ajustes por cámara, aviso de puerta abierta y sonido.
 
 Los cambios se guardan solo en el navegador.
 

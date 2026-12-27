@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f172a">
 <title>Configuración · LockByte</title>
-<link rel="icon" href="LogoLockByte.png">
+<link rel="icon" type="image/png" href="ojo.png">
 <link rel="stylesheet" href="estilos.css">
 </head>
 <body data-pagina="configuracion">
 <header>
-  <a class="marca" href="index.html"><img src="LogoLockByte.png" alt="" width="48" height="48"><span><strong>LOCKBYTE</strong><small>Siempre echándote un ojo</small></span></a>
+  <a class="marca" href="index.html"><img src="ojo.png" alt="" width="56" height="56"><span><strong>LOCKBYTE</strong><small>Siempre echándote un ojo</small></span></a>
   <nav aria-label="Principal">
     <a href="index.html">Inicio</a>
     <a href="camaras.html">Cámaras</a>
@@ -21,16 +21,31 @@
 </header>
 <main>
 <h1>Configuración</h1>
+<div class="config">
+<nav class="indice" id="indice" aria-label="Partes de la configuración"></nav>
 <form id="ajustes">
-  <section><h2>Detección</h2>
-    <label class="campo">Sensibilidad de movimiento<select name="sensibilidad"><option value="baja">Baja</option><option value="media">Media</option><option value="alta">Alta</option></select></label>
-    <p class="nota">Con más sensibilidad, las cámaras registran más eventos mientras las ves en modo Fuera.</p>
+  <section id="vigilancia" class="ajuste"><h2>Vigilancia</h2>
+    <div class="fila"><div><strong>Modo actual</strong><p id="explicaModo"></p></div><div class="modos" id="modos" role="group" aria-label="Modo de vigilancia"></div></div>
+    <table class="reglas"><caption>Qué avisa en cada modo</caption>
+      <thead><tr><th scope="col">Modo</th><th scope="col">Puerta abierta</th><th scope="col">Movimiento</th></tr></thead><tbody id="reglas"></tbody></table>
   </section>
-  <section><h2>Nombres de las cámaras</h2><div id="nombres" class="campos"></div></section>
-  <button class="principal">Guardar cambios</button>
+  <section id="camaras" class="ajuste"><h2>Cámaras</h2><ul class="equiposCamara" id="listaCamaras"></ul></section>
+  <section id="puertas" class="ajuste"><h2>Puertas</h2>
+    <label class="fila"><span><strong>Avisar si una puerta queda abierta</strong><span>Se revisa mientras tengas abierto el inicio, las cámaras o los accesos.</span></span>
+      <select name="puertaAbierta"><option value="0">Nunca</option><option value="1">Después de 1 minuto</option><option value="5">Después de 5 minutos</option><option value="15">Después de 15 minutos</option></select></label>
+    <div class="fila"><div><strong>Estado de las puertas</strong><p id="estadoPuertas"></p></div><a href="accesos.html">Abrir o cerrar puertas</a></div>
+  </section>
+  <section id="avisos" class="ajuste"><h2>Avisos</h2>
+    <label class="fila"><span><strong>Sonido</strong><span>Suena un tono corto con cada movimiento o alerta nueva.</span></span><input type="checkbox" role="switch" name="sonido"></label>
+    <div class="fila"><div><strong>Prueba</strong><p>Escucha cómo suena antes de encenderlo.</p></div><button type="button" id="probar">Probar sonido</button></div>
+  </section>
+  <section id="sistema" class="ajuste"><h2>Sistema</h2>
+    <div class="fila"><div><strong>Registro de eventos</strong><p id="registro"></p></div><a href="eventos.html">Ver eventos</a></div>
+    <div class="fila"><div><strong>Restaurar la demostración</strong><p>Todo se guarda solo en este navegador. Restaurar borra tus cambios y vuelve a crear 500 eventos.</p></div><button type="button" id="restaurar" class="peligro">Restaurar</button></div>
+  </section>
+  <section id="creditosVideos" class="ajuste"><h2>Créditos de los videos</h2><p>Grabaciones de Wikimedia Commons.</p><ul id="creditos"></ul></section>
 </form>
-<section><h2>Datos de demostración</h2><p>Todo se guarda solo en este navegador. Restaurar borra tus cambios y vuelve a crear 500 eventos.</p><button id="restaurar" class="peligro">Restaurar demostración</button></section>
-<section><h2>Créditos de los videos</h2><p>Grabaciones de Wikimedia Commons.</p><ul id="creditos"></ul></section>
+</div>
 </main>
 <footer><p>Simulación con fines educativos. Las cámaras muestran grabaciones, no video en vivo.</p><p>Emprendedores de Negocios · 2025</p></footer>
 <div id="mensaje" role="status"></div>
